@@ -1,11 +1,15 @@
 from fastapi.testclient import TestClient
 
 from app.api import app
+from app.config import settings
 from app.document_repository import DocumentRepository
 from app.vector_store import VectorStore
 
 
-client = TestClient(app)
+client = TestClient(
+    app,
+    headers={"X-API-Key": settings.api_key}
+)
 
 
 def test_root():
@@ -13,6 +17,26 @@ def test_root():
 
     assert response.status_code == 200
     assert response.json()["message"] == "AI Knowledge Pipeline API is running"
+
+
+def test_endpoints_require_api_key():
+    anonymous = TestClient(app)
+
+    assert anonymous.get("/health").status_code == 200
+    assert anonymous.get("/documents").status_code == 401
+    assert anonymous.post("/query", json={}).status_code == 401
+
+
+def test_private_url_is_rejected():
+    response = client.post(
+        "/documents",
+        json={
+            "url": "http://169.254.169.254/latest/meta-data/",
+            "title": "Metadata"
+        }
+    )
+
+    assert response.status_code == 400
 
 
 def test_query_validation():

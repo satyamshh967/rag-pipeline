@@ -2,9 +2,13 @@ import logging
 import time
 from uuid import UUID, uuid4
 
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
+
+from app.auth import ensure_api_key_configured, require_api_key
+
+ensure_api_key_configured()
 
 from app.database import Base, engine
 import app.database_models
@@ -18,6 +22,7 @@ from app.retrieval import RetrievalService
 from app.vector_store import VectorStore
 from app.document_service import DocumentService
 from app.document_repository import DocumentRepository
+from app.url_guard import BlockedURLError
 
 
 logging.basicConfig(
@@ -31,7 +36,8 @@ logger = logging.getLogger("ai-knowledge-pipeline")
 app = FastAPI(
     title="AI Knowledge Pipeline",
     description="RAG-powered knowledge API",
-    version="0.2.0"
+    version="0.2.0",
+    dependencies=[Depends(require_api_key)]
 )
 
 
@@ -173,6 +179,19 @@ async def global_exception_handler(
         status_code=500,
         content={
             "detail": "Internal server error."
+        }
+    )
+
+
+@app.exception_handler(BlockedURLError)
+async def blocked_url_handler(
+    request: Request,
+    exc: BlockedURLError
+):
+    return JSONResponse(
+        status_code=400,
+        content={
+            "detail": str(exc)
         }
     )
 

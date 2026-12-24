@@ -639,14 +639,26 @@ The application reads environment variables from `.env`.
 Important configuration:
 ```text
 OPENROUTER_API_KEY
+API_KEY
 DATABASE_URL
 ```
 The embedding model and vector-store path have application defaults.
 Example:
 ```env
 OPENROUTER_API_KEY=your_openrouter_api_key
+API_KEY=a_long_random_string
 DATABASE_URL=postgresql+psycopg://postgres:postgres@db:5432/knowledge
 ```
+`API_KEY` is required: the API won't start without it. Generate one with:
+```bash
+python -c "import secrets; print(secrets.token_urlsafe(32))"
+```
+Every endpoint except `/` and `/health` needs the key in the `X-API-Key` header:
+```bash
+curl http://localhost:8000/documents -H "X-API-Key: $API_KEY"
+```
+In Swagger, use the **Authorize** button.
+Only public web pages can be ingested. URLs that lead to a private, loopback or link-local address are refused, including through redirects.
 The real `.env` file must never be committed.
 Use `.env.example` as the template.
 ---
@@ -656,12 +668,14 @@ rag-pipeline/
 │
 ├── app/
 │   ├── api.py
+│   ├── auth.py
 │   ├── config.py
 │   ├── database.py
 │   ├── database_models.py
 │   ├── models.py
 │   │
 │   ├── ingestion.py
+│   ├── url_guard.py
 │   ├── chunking.py
 │   ├── embeddings.py
 │   │
@@ -723,6 +737,7 @@ Environment
 Create `.env`:
 ```env
 OPENROUTER_API_KEY=your_openrouter_api_key
+API_KEY=a_long_random_string
 DATABASE_URL=postgresql+psycopg://postgres:postgres@db:5432/knowledge
 ```
 Start
@@ -793,7 +808,7 @@ Basic webpage extraction
 Fixed-size word-based chunking
 Semantic retrieval without reranking
 Small evaluation dataset
-No authentication
+Single shared API key (no per-user authentication)
 No user accounts
 No document ownership
 No background ingestion workers

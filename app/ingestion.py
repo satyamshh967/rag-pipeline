@@ -1,11 +1,11 @@
-import requests
 from bs4 import BeautifulSoup
 
 from app.models import Document
+from app.url_guard import fetch_public_url
 
 
 def fetch_webpage(url: str, title: str) -> Document:
-    response = requests.get(
+    response = fetch_public_url(
         url,
         timeout=10,
         headers={
